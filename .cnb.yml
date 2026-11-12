@@ -47,11 +47,29 @@ v*:
               cp .env.example .env.development
             fi
 
-        - name: Prepare & CodeGen
+        - name: Prepare Dependencies
+          script: flutter pub get
+
+        - name: Configure Gradle Mirror
           script: |
-            flutter pub get
-            dart run build_runner build --delete-conflicting-outputs
-            dart run slang
+            mkdir -p /root/.gradle/init.d
+            cat <<'EOF' > /root/.gradle/init.d/mirror.gradle
+            def rewriteRepo = { ArtifactRepository repo ->
+                if (repo instanceof MavenArtifactRepository) {
+                    def url = repo.url.toString()
+                    if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
+                        repo.url = uri('https://mirrors.cloud.tencent.com/nexus/repository/maven-public/')
+                    } else if (url.startsWith('https://plugins.gradle.org/m2')) {
+                        repo.url = uri('https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins/')
+                    }
+                }
+            }
+            beforeSettings { settings -> settings.pluginManagement.repositories.all(rewriteRepo) }
+            allprojects {
+                buildscript { repositories.all(rewriteRepo) }
+                repositories.all(rewriteRepo)
+            }
+            EOF
 
         - name: Build APK & AAB
           script: |
