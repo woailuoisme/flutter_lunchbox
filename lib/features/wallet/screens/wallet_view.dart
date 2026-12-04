@@ -27,14 +27,14 @@ class _WalletViewState extends ConsumerState<WalletView> {
     super.initState();
     _pagingController = PagingController<int, WalletTransactionModel>(
       getNextPageKey: (state) {
-        if (state.pages == null || state.pages!.isEmpty) {
+        if (state.pages.isEmpty) {
           return 1;
         }
-        final lastPageItemCount = state.pages!.last.length;
+        final lastPageItemCount = state.pages.last.length;
         if (lastPageItemCount < 10) {
           return null;
         }
-        return (state.keys?.last ?? 0) + 1;
+        return (state.keys.lastOrNull ?? 0) + 1;
       },
       fetchPage: (pageKey) => _fetchPage(pageKey),
     );

@@ -60,15 +60,15 @@ class _OrderListViewState extends ConsumerState<OrderListView>
     for (var i = 0; i < _filterValues.length; i++) {
       final controller = PagingController<int, OrderModel>(
         getNextPageKey: (state) {
-          if (state.pages == null || state.pages!.isEmpty) {
+          if (state.pages.isEmpty) {
             return 1;
           }
-          final lastPageItemCount = state.pages!.last.length;
+          final lastPageItemCount = state.pages.last.length;
           if (lastPageItemCount < 10) {
             return null;
           }
           // Assuming page key increments by 1
-          return (state.keys?.last ?? 0) + 1;
+          return (state.keys.lastOrNull ?? 0) + 1;
         },
         fetchPage: (pageKey) => _fetchPage(pageKey, i),
       );
@@ -236,13 +236,11 @@ class _OrderListViewState extends ConsumerState<OrderListView>
               itemBuilder: (context, item, index) {
                 return _buildOrderCard(item);
               },
-              firstPageErrorIndicatorBuilder: (context) => Center(
+              firstPageErrorIndicatorBuilder: (context, error) => Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      t.order.loadFailed(error: controller.error.toString()),
-                    ),
+                    Text(t.order.loadFailed(error: error.toString())),
                     ElevatedButton(
                       onPressed: () => controller.refresh(),
                       child: Text(t.order.retry),

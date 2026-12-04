@@ -181,14 +181,14 @@ class _PointsRecordListState extends ConsumerState<_PointsRecordList>
     super.initState();
     _pagingController = PagingController<int, PointsRecordResponse>(
       getNextPageKey: (state) {
-        if (state.pages == null || state.pages!.isEmpty) {
+        if (state.pages.isEmpty) {
           return 1;
         }
-        final lastPageItemCount = state.pages!.last.length;
+        final lastPageItemCount = state.pages.last.length;
         if (lastPageItemCount < 20) {
           return null;
         }
-        return (state.keys?.last ?? 0) + 1;
+        return (state.keys.lastOrNull ?? 0) + 1;
       },
       fetchPage: (pageKey) => _fetchPage(pageKey),
     );
@@ -239,18 +239,19 @@ class _PointsRecordListState extends ConsumerState<_PointsRecordList>
                               message: t.points.noRecords,
                               icon: Symbols.history,
                             ),
-                        firstPageErrorIndicatorBuilder: (context) =>
+                        firstPageErrorIndicatorBuilder: (context, error) =>
                             widgets.ErrorWidget(
-                              message: state.error.toString(),
+                              message: error.toString(),
                               onRetry: () => _pagingController.refresh(),
                             ),
-                        newPageErrorIndicatorBuilder: (context) => Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.h),
-                          child: widgets.ErrorWidget(
-                            message: state.error.toString(),
-                            onRetry: fetchNextPage,
-                          ),
-                        ),
+                        newPageErrorIndicatorBuilder: (context, error) =>
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.h),
+                              child: widgets.ErrorWidget(
+                                message: error.toString(),
+                                onRetry: fetchNextPage,
+                              ),
+                            ),
                         firstPageProgressIndicatorBuilder: (context) =>
                             _buildSkeletonList(),
                         newPageProgressIndicatorBuilder: (context) =>

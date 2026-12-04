@@ -37,12 +37,24 @@ outdated:
 # ------------------------------------------------------------------------------
 
 # 执行全量代码生成（build_runner + slang 国际化）
-build:
+gen:
     ./scripts/manage.sh build
 
 # 监听代码生成（开发热更新）
 watch:
     ./scripts/manage.sh watch
+
+# 生成国际化多语言文件 (slang)
+i18n:
+    ./scripts/manage.sh gen:i18n
+
+# 生成应用图标 (flutter_launcher_icons)
+icons:
+    ./scripts/manage.sh gen:icons
+
+# 生成原生启动屏 (flutter_native_splash)
+splash:
+    ./scripts/manage.sh gen:splash
 
 # 清理构建缓存与生成文件
 clean:

@@ -1,5 +1,5 @@
 [tools]
-flutter = "3.50.0"
+flutter = "3.50.1"
 java = "21"
 just = "latest"
 shfmt = "latest"

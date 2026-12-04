@@ -17,11 +17,18 @@ import 'package:lunchbox/core/env/app_env.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:upgrader/upgrader.dart';
 
-class SettingsView extends ConsumerWidget {
+class SettingsView extends ConsumerStatefulWidget {
   const SettingsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends ConsumerState<SettingsView> {
+  late final Upgrader _upgrader = Upgrader();
+
+  @override
+  Widget build(BuildContext context) {
     final packageInfoAsync = ref.watch(fetchPackageInfoProvider);
     final currentLocale = ref.watch(localeProvider);
     final themeState = ref.watch(themeProvider);
@@ -29,6 +36,7 @@ class SettingsView extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
 
     return UpgradeAlert(
+      upgrader: _upgrader,
       child: Scaffold(
         backgroundColor: colorScheme.surface,
         appBar: AppBar(

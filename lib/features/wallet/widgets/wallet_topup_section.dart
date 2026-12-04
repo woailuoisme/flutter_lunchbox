@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:toggle_switch/toggle_switch.dart';
 import 'package:lunchbox/i18n/translations.g.dart';
 import 'package:lunchbox/routes/routes.dart';
 
@@ -176,26 +175,17 @@ class _TopUpSwitchItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return ToggleSwitch(
-          minWidth: constraints.maxWidth,
-          minHeight: constraints.maxHeight,
-          totalSwitches: 1,
-          initialLabelIndex: selectedIndex == index ? 0 : null,
-          activeBgColor: const [Colors.transparent],
-          inactiveBgColor: Colors.transparent,
-          dividerColor: Colors.transparent,
-          borderWidth: 0,
-          cornerRadius: 12.r,
-          customWidgets: [SizedBox.expand(child: child)],
-          onToggle: (_) {
-            if (selectedIndex != index) {
-              onChanged(index);
-            }
-          },
-        );
-      },
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12.r),
+        onTap: () {
+          if (selectedIndex != index) {
+            onChanged(index);
+          }
+        },
+        child: child,
+      ),
     );
   }
 }

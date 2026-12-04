@@ -9,7 +9,7 @@ pre-commit:
       exclude:
         - "lib/**/*.g.dart"
         - "lib/**/*.freezed.dart"
-      run: dart format --set-exit-if-changed {staged_files}
+      run: dart format --output=none --set-exit-if-changed {staged_files}
 
     - name: dart-analyze
       glob: "lib/**/*.dart"

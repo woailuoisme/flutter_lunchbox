@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' as material show ThemeMode;
+import 'package:material_ui/material_ui.dart' as material show ThemeMode;
 import 'package:flutter_stripe/flutter_stripe.dart' hide PaymentMethod;
 import 'package:lunchbox/core/env/app_env.dart';
 import 'package:lunchbox/core/theme/theme_provider.dart';

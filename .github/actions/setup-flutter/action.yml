@@ -1,0 +1,75 @@
+name: Setup Flutter & CodeGen
+description: Resolve toolchain versions from .mise.toml, setup Flutter with caching, restore .env files, and run CodeGen.
+
+inputs:
+  env-prod:
+    description: Content for .env.production (required)
+    required: true
+  env-dev:
+    description: Content for .env.development (falls back to .env.example if empty)
+    required: false
+    default: ''
+
+outputs:
+  flutter-version:
+    description: Flutter version resolved from .mise.toml
+    value: ${{ steps.mise.outputs.flutter }}
+  java-version:
+    description: Java version resolved from .mise.toml
+    value: ${{ steps.mise.outputs.java }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read Toolchain Versions from .mise.toml
+      id: mise
+      shell: bash
+      run: |
+        parse_tool() {
+          sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"([^\"]+)\".*/\1/p" .mise.toml | head -n 1
+        }
+        FLUTTER_VERSION="$(parse_tool flutter)"
+        JAVA_VERSION="$(parse_tool java)"
+        if [ -z "$FLUTTER_VERSION" ] || [ -z "$JAVA_VERSION" ]; then
+          echo "::error::Failed to parse flutter/java version from .mise.toml"
+          exit 1
+        fi
+        {
+          echo "flutter=$FLUTTER_VERSION"
+          echo "java=$JAVA_VERSION"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        flutter-version: ${{ steps.mise.outputs.flutter }}
+        cache: true
+
+    - name: Restore Environment Files
+      shell: bash
+      env:
+        ENV_PROD: ${{ inputs.env-prod }}
+        ENV_DEV: ${{ inputs.env-dev }}
+      run: |
+        if [ -z "$ENV_PROD" ]; then
+          echo "::error::ENV_PROD secret is required for release builds"
+          exit 1
+        fi
+        printf '%s\n' "$ENV_PROD" > .env.production
+
+        if [ -n "$ENV_DEV" ]; then
+          printf '%s\n' "$ENV_DEV" > .env.development
+        elif [ -f .env.example ]; then
+          cp .env.example .env.development
+        else
+          echo "::error::ENV_DEV secret and .env.example are both missing"
+          exit 1
+        fi
+
+    - name: Prepare Dependencies & CodeGen
+      shell: bash
+      run: |
+        flutter pub get --no-example
+        dart run build_runner build --delete-conflicting-outputs
+        dart run slang
