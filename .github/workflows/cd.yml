@@ -84,11 +84,14 @@ jobs:
             --target-platform android-arm,android-arm64
 
           OUT=build/app/outputs/flutter-apk
+          RELEASE_DIR=build/release-android
+          mkdir -p "$RELEASE_DIR"
+
           for f in "$OUT"/app-*-release.apk; do
             [ -f "$f" ] || continue
             abi="${f##*/app-}"
             abi="${abi%-release.apk}"
-            mv "$f" "$OUT/lunchbox_${BUILD_NAME}_${abi}.apk"
+            mv "$f" "$RELEASE_DIR/lunchbox_${BUILD_NAME}_${abi}.apk"
           done
 
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
@@ -96,7 +99,7 @@ jobs:
             echo "::error::apksigner not found in ANDROID_HOME/build-tools"
             exit 1
           fi
-          for apk in "$OUT"/lunchbox_*.apk; do
+          for apk in "$RELEASE_DIR"/lunchbox_*.apk; do
             echo "== $apk"
             "$APKSIGNER" verify --print-certs "$apk" | head -n 2
           done
@@ -104,7 +107,7 @@ jobs:
           flutter build appbundle "${COMMON_FLAGS[@]}" \
             --split-debug-info=build/symbols/aab
           mv build/app/outputs/bundle/release/app-release.aab \
-            "build/app/outputs/bundle/release/lunchbox_${BUILD_NAME}.aab"
+            "$RELEASE_DIR/lunchbox_${BUILD_NAME}.aab"
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v7
@@ -112,9 +115,8 @@ jobs:
           name: android-release
           retention-days: 1
           compression-level: 0
-          path: |
-            build/app/outputs/flutter-apk/lunchbox_*.apk
-            build/app/outputs/bundle/release/lunchbox_*.aab
+          if-no-files-found: error
+          path: build/release-android/*
 
       - name: Upload Android Debug Symbols
         uses: actions/upload-artifact@v7
@@ -166,7 +168,10 @@ jobs:
             --split-debug-info=build/symbols \
             --tree-shake-icons
 
-          (cd build/ios/iphoneos && zip -qry "$GITHUB_WORKSPACE/build/lunchbox_${BUILD_NAME}_ios-unsigned.zip" ./*.app)
+          rm -rf build/ios/Payload
+          mkdir -p build/ios/Payload
+          mv build/ios/iphoneos/*.app build/ios/Payload/
+          (cd build/ios && zip -qry "$GITHUB_WORKSPACE/build/lunchbox_${BUILD_NAME}_ios-unsigned.ipa" Payload)
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v7
@@ -174,7 +179,8 @@ jobs:
           name: ios-release
           retention-days: 1
           compression-level: 0
-          path: build/lunchbox_*_ios-unsigned.zip
+          if-no-files-found: error
+          path: build/lunchbox_*_ios-unsigned.ipa
 
       - name: Upload iOS Debug Symbols
         uses: actions/upload-artifact@v7
@@ -220,13 +226,19 @@ jobs:
           VERSION="${TAG_VERSION%%+*}"
 
           mkdir -p release-assets
-          find dist -maxdepth 2 -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.zip' \) -exec mv {} release-assets/ \;
+          find dist/android-release dist/ios-release -type f \
+            \( -name '*.apk' -o -name '*.aab' -o -name '*.ipa' -o -name '*.zip' \) \
+            -exec mv {} release-assets/ \;
 
           for d in dist/symbols-*; do
             [ -d "$d" ] || continue
             task="${d##*/symbols-}"
             (cd "$d" && zip -qr "$GITHUB_WORKSPACE/release-assets/lunchbox_${VERSION}_symbols-${task}.zip" .)
           done
+
+          compgen -G 'release-assets/*.apk' >/dev/null || { echo "::error::Missing APK artifacts"; exit 1; }
+          compgen -G 'release-assets/*.aab' >/dev/null || { echo "::error::Missing AAB artifact"; exit 1; }
+          compgen -G 'release-assets/*_ios-unsigned.ipa' >/dev/null || { echo "::error::Missing iOS artifact"; exit 1; }
 
           (cd release-assets && sha256sum ./* > ../SHA256SUMS.txt)
           mv SHA256SUMS.txt release-assets/SHA256SUMS.txt
