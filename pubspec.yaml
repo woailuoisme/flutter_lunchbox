@@ -64,7 +64,7 @@ dependencies:
 
   # 地图与定位
   flutter_map: ^8.3.2
-  geolocator: ^14.1.2
+  geolocator: ^14.2.0
   latlong2: ^0.10.1
 
   # 系统与设备功能
